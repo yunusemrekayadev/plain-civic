@@ -12,6 +12,10 @@ Plain Civic explains municipal terminology in Turkish and English. Browse 16 con
 | --- | --- |
 | <img src="docs/screenshots/glossary-mobile.png" width="300" alt="Plain Civic glossary on a mobile device"> | ![Definition, everyday example, related terms, sources, and a direct Turkish translation link](docs/screenshots/entry-en.png) |
 
+| Dark theme, Turkish glossary | Dark theme, English term page |
+| --- | --- |
+| ![Turkish glossary homepage in the dark theme](docs/screenshots/glossary-tr-dark.png) | ![Zoning plan term page in the dark theme](docs/screenshots/entry-en-dark.png) |
+
 ## Features
 
 - Switch between Turkish and English editions. The site root opens the Turkish glossary.
@@ -20,6 +24,23 @@ Plain Civic explains municipal terminology in Turkish and English. Browse 16 con
 - Browse all entries and read both translations with JavaScript disabled.
 - Use the skip link and keyboard focus to reach the glossary. Press `/` to focus search when the keyboard is outside a field.
 - Follow municipal and international sources from each entry.
+- Switch between light and dark themes with the header toggle, labeled in Turkish and English. Without a saved choice, the site follows the system color scheme.
+
+## Design and theming
+
+The interface pairs Newsreader headings with Figtree body text. It uses a sticky translucent header with pill-shaped navigation and language switches, a pill search bar with a soft shadow, rounded term cards that lift on hover, and color-coded topic chips.
+
+Every color is a CSS custom property at the top of `src/styles/global.css`. The light palette is the default and `:root[data-theme="dark"]` overrides it, so pages, cards, chips, and the term pages switch together.
+
+| Token | Light | Dark | Used for |
+| --- | --- | --- | --- |
+| `--primary` | `#264B3B` | `#A3D9B5` | Buttons, links, active filters and language |
+| `--gold` | `#C39438` | `#E0B75C` | Eyebrow marker |
+| `--bg` / `--surface` | `#F6F5EE` / `#FFFEF9` | `#0D1411` / `#141D19` | Page and cards |
+| `--warm-bg` | `#F5EEDD` | `#2A2416` | Translation card |
+| Topic chips | Pale green, sand, teal, lilac | Deep green, brown, teal, plum | Government, planning, services, participation |
+
+An inline script in `src/layouts/Site.astro` sets `data-theme` before the first paint from the saved choice (`plain-civic.theme` in localStorage) or `prefers-color-scheme`. The toggle only appears when JavaScript runs, so the no-JavaScript edition stays clean and follows the system theme. `src/domain/theme.ts` holds the pure theme rules and has unit tests. Its button labels live in `src/site/copy.ts` next to the other Turkish and English strings.
 
 ## Technology and architecture
 
@@ -94,6 +115,7 @@ plain-civic/
 ├── tests/browser/
 ├── tests/search.test.ts
 ├── tests/taxonomy.test.ts
+├── tests/theme.test.ts
 ├── tools/screenshots.mjs
 ├── astro.config.mjs
 └── playwright.config.ts
@@ -120,7 +142,7 @@ npx playwright install chromium
 npm run test:e2e
 ~~~
 
-The unit suite enforces at least 85% line coverage on the search and taxonomy modules. Browser tests verify the language switch, filters, available translations, reader links, keyboard navigation, and automated accessibility. A route check follows all 32 entry pages and verifies reciprocal language metadata.
+The unit suite enforces at least 85% line coverage on the search, taxonomy, and theme modules. Browser tests verify the language switch, filters, available translations, reader links, keyboard navigation, the theme toggle in both languages, and automated accessibility in the light and dark themes. A route check follows all 32 entry pages and verifies reciprocal language metadata.
 
 The `main` environment publishes to GitHub Pages after CI passes. The `dev` and `test` environments record verified previews and provide downloadable static builds. To host a fork, set its `site` and `base` in `astro.config.mjs` and select **GitHub Actions** as the Pages source. Commits follow Conventional Commits.
 

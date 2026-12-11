@@ -92,3 +92,24 @@ test('supports keyboard search and passes automated accessibility checks at smal
   await page.goto('./en/municipal-budget/');
   expect((await scan()).violations).toEqual([]);
 });
+
+test('follows the system color scheme and remembers the theme toggle in both languages', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ colorScheme: 'dark', baseURL });
+  const page = await context.newPage();
+  try {
+    await page.goto('./tr/');
+    const root = page.locator('html');
+    await expect(root).toHaveAttribute('data-theme', 'dark');
+    const scan = () => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect((await scan()).violations).toEqual([]);
+    await page.getByRole('button', { name: 'Açık temaya geç' }).click();
+    await expect(root).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('link', { name: 'English', exact: true }).click();
+    await expect(root).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await expect(root).toHaveAttribute('data-theme', 'dark');
+    await page.goto('./en/municipal-budget/');
+    await expect(root).toHaveAttribute('data-theme', 'dark');
+    expect((await scan()).violations).toEqual([]);
+  } finally { await context.close(); }
+});

@@ -18,6 +18,14 @@ try {
   await mobile.goto(new URL('en/', base).href, { waitUntil: 'networkidle' });
   await mobile.getByRole('searchbox').waitFor();
   await mobile.screenshot({ path: fileURLToPath(new URL('glossary-mobile.png', directory)) });
+
+  const dark = await browser.newPage({ viewport: { width: 1440, height: 1050 }, deviceScaleFactor: 1, colorScheme: 'dark' });
+  await dark.goto(new URL('tr/', base).href, { waitUntil: 'networkidle' });
+  await dark.getByRole('searchbox').waitFor();
+  await dark.screenshot({ path: fileURLToPath(new URL('glossary-tr-dark.png', directory)) });
+  await dark.goto(new URL('en/zoning-plan/', base).href, { waitUntil: 'networkidle' });
+  await dark.getByRole('heading', { name: 'Zoning plan', level: 1 }).waitFor();
+  await dark.screenshot({ path: fileURLToPath(new URL('entry-en-dark.png', directory)) });
 } finally {
   await browser.close();
 }

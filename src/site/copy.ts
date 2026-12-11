@@ -16,6 +16,7 @@ const english = {
   back: 'Back to the glossary', breadcrumbs: 'Breadcrumb', translation: 'Turkish translation',
   related: 'Related terms', sources: 'Sources and examples', tr: 'Türkçe', en: 'English',
   notFound: 'Page not found', notFoundHelp: 'Use the glossary to find the term or topic you were looking for.',
+  themeToDark: 'Switch to dark theme', themeToLight: 'Switch to light theme',
 };
 type Copy = typeof english;
 const turkish: Copy = {
@@ -34,6 +35,7 @@ const turkish: Copy = {
   back: 'Sözlüğe dön', breadcrumbs: 'Gezinme yolu', translation: 'İngilizce karşılığı',
   related: 'İlgili terimler', sources: 'Kaynaklar ve örnekler', tr: 'Türkçe', en: 'English',
   notFound: 'Sayfa bulunamadı', notFoundHelp: 'Aradığınız terimi veya konuyu sözlükte bulabilirsiniz.',
+  themeToDark: 'Koyu temaya geç', themeToLight: 'Açık temaya geç',
 };
 export const copy: Record<Locale, Copy> = { en: english, tr: turkish };
 export const topicNames: Record<Locale, Record<Topic, string>> = {
