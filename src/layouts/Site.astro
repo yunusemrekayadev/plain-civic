@@ -1,0 +1,61 @@
+---
+import '@fontsource-variable/figtree';
+import '@fontsource-variable/newsreader';
+import '../styles/global.css';
+import { copy } from '../site/copy.ts';
+import { defaultLocale, glossaryPath, locales, otherLocale, type Locale } from '../domain/taxonomy.ts';
+import Icon from '../components/Icon.astro';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  routes: Record<Locale, string>;
+  homepage?: boolean;
+  noIndex?: boolean;
+}
+const { locale, title, description, routes, homepage = false, noIndex = false } = Astro.props;
+const l = copy[locale];
+const home = glossaryPath(import.meta.env.BASE_URL, locale);
+const favicon = import.meta.env.BASE_URL.replace(/\/+$/, '') + '/icon.svg';
+const canonical = (path: string) => new URL(path, Astro.site ?? Astro.url).href;
+---
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f7f6ee" />
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+    <title>{title}</title>
+    {noIndex ? <meta name="robots" content="noindex" /> : <>
+      <link rel="canonical" href={canonical(routes[locale])} />
+      {locales.map((language) => <link rel="alternate" hreflang={language} href={canonical(routes[language])} />)}
+      <link rel="alternate" hreflang="x-default" href={canonical(routes[defaultLocale])} />
+    </>}
+  </head>
+  <body>
+    <a href="#main" class="skip-link">{l.skip}</a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href={home}><span class="brand-icon"><Icon name="civic" /></span><span>Plain Civic</span></a>
+        <nav class="nav" aria-label={locale === 'tr' ? 'Ana gezinme' : 'Main navigation'}>
+          <a href={home + '#glossary'} aria-current={homepage ? 'page' : undefined}>{l.home}</a>
+          <a href={home + '#about'}>{l.about}</a>
+        </nav>
+        <nav class="locale-picker" aria-label={l.language}>
+          {locales.map((language) => (
+            <a href={routes[language]} lang={language} hreflang={language} aria-label={l[language]}
+              aria-current={language === locale ? 'page' : undefined}
+              data-switch={language === otherLocale(locale) && homepage ? 'yes' : undefined}>{language.toUpperCase()}</a>
+          ))}
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><slot /></main>
+    <footer class="site-footer">
+      <div class="shell footer-inner"><a class="footer-brand" href={home}>Plain Civic</a><a href={home + '#about'}>{l.about}</a></div>
+    </footer>
+  </body>
+</html>

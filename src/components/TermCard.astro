@@ -1,0 +1,15 @@
+---
+import { glossaryPath, type TermMetadata } from '../domain/taxonomy.ts';
+import Icon from './Icon.astro';
+import TopicLabel from './TopicLabel.astro';
+
+interface Props { term: TermMetadata; }
+const { term } = Astro.props;
+const tone = term.topic;
+---
+<li class="term-card" data-card={term.key}>
+  <TopicLabel locale={term.locale} topic={tone} />
+  <h3><a href={glossaryPath(import.meta.env.BASE_URL, term.locale, term.slug)}>{term.title}</a></h3>
+  <p>{term.summary}</p>
+  <span class="card-arrow"><Icon name="arrow" /></span>
+</li>

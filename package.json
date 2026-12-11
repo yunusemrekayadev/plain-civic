@@ -1,0 +1,28 @@
+{
+  "name": "plain-civic",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "astro dev",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=src/domain/*.ts --test-coverage-lines=85 tests/*.test.ts",
+    "build": "astro build",
+    "test:e2e": "playwright test",
+    "screenshots": "node tools/screenshots.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "5.3.1",
+    "@fontsource-variable/newsreader": "5.3.1",
+    "astro": "7.5.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5",
+    "typescript": "6.0.3"
+  }
+}

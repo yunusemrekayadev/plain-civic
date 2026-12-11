@@ -1,0 +1,9 @@
+---
+import type { Locale, Topic } from '../domain/taxonomy.ts';
+import { topicNames } from '../site/copy.ts';
+import Icon from './Icon.astro';
+
+interface Props { locale: Locale; topic: Topic; }
+const { locale, topic } = Astro.props;
+---
+<span class="topic-label" data-tone={topic}><Icon name={topic} />{topicNames[locale][topic]}</span>

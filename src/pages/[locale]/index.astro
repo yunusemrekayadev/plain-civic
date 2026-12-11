@@ -1,0 +1,175 @@
+---
+import { Image } from 'astro:assets';
+import photo from '../../assets/civic-library.webp';
+import Site from '../../layouts/Site.astro';
+import Icon from '../../components/Icon.astro';
+import TermCard from '../../components/TermCard.astro';
+import { catalog } from '../../site/catalog.ts';
+import { copy, topicNames } from '../../site/copy.ts';
+import { glossaryPath, locales, otherLocale, topics, type Locale } from '../../domain/taxonomy.ts';
+import { embeddedJson, findCards, queryLimit, type SearchCard } from '../../domain/search.ts';
+
+export function getStaticPaths() {
+  return locales.map((locale) => ({ params: { locale }, props: { locale } }));
+}
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const l = copy[locale];
+const base = import.meta.env.BASE_URL;
+const paths = { en: glossaryPath(base, 'en'), tr: glossaryPath(base, 'tr') };
+const pairs = await catalog();
+const entries = new Map([...pairs].map(([key, pair]) => [key, pair[locale].data]));
+const index: SearchCard[] = [...pairs.values()].map((pair) => {
+  const term = pair[locale].data;
+  return {
+    key: term.key, title: term.title, topic: term.topic, summary: term.summary,
+    aliases: [...term.aliases, pair[otherLocale(locale)].data.title],
+    example: pair[locale].body?.replace(/^#+ .+$/gm, '').trim(),
+  };
+});
+const sorted = findCards(index, { query: '', topic: 'all' }, locale);
+const popular = ['zoning-plan', 'municipal-budget', 'service-request'].flatMap((id) => entries.get(id) ?? []);
+---
+<Site locale={locale} title={'Plain Civic · ' + l.heroLabel} description={l.heroDescription} routes={paths} homepage>
+  <div class="shell home-content" id="glossary-app" data-locale={locale} data-one={l.termOne} data-other={l.termOther}>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true"></span>{l.heroLabel}</p>
+        <h1 id="hero-title">{l.heroTitle[0]}<br />{l.heroTitle[1]}</h1>
+        <p class="hero-description">{l.heroDescription}</p>
+        <form role="search" class="search-form" id="search-form" action={paths[locale]} method="get" hidden>
+          <span class="search-icon"><Icon name="search" /></span>
+          <label class="sr-only" for="query">{l.searchLabel}</label>
+          <input id="query" name="q" type="search" placeholder={l.searchPlaceholder} maxlength={queryLimit}
+            aria-keyshortcuts="/" autocomplete="off" />
+          <button type="submit">{l.searchButton}<Icon name="arrow" /></button>
+        </form>
+        <div class="popular">
+          <span>{l.popular}</span>
+          {popular.map((term) => <a href={glossaryPath(base, locale, term.slug)}>{term.title}</a>)}
+        </div>
+      </div>
+      <div class="hero-media">
+        <Image src={photo} alt={l.photoAlt} widths={[480, 720, 1056]} sizes="(max-width: 760px) 94vw, (max-width: 1400px) 44vw, 590px"
+          width={1320} height={880} format="webp" fetchpriority="high" loading="eager" />
+      </div>
+    </section>
+    <section id="glossary" class="glossary" aria-labelledby="glossary-title">
+      <div class="section-heading">
+        <h2 id="glossary-title" tabindex="-1">{l.browse}</h2>
+        <span id="result-count" class="result-count" role="status">{sorted.length} {l.termOther}</span>
+      </div>
+      <div id="topic-filters" class="topic-filters" role="group" aria-label={l.filter} hidden>
+        <button type="button" data-topic="all" aria-pressed="true"><Icon name="all" />{l.all}</button>
+        {topics.map((topic) => (
+          <button type="button" data-topic={topic} aria-pressed="false"><Icon name={topic} />{topicNames[locale][topic]}</button>
+        ))}
+      </div>
+      <noscript><p class="plain-notice">{l.noScript}</p></noscript>
+      <ul id="term-cards" class="card-grid">
+        {sorted.map((item) => <TermCard term={entries.get(item.key)!} />)}
+      </ul>
+      <div class="empty" id="no-results" hidden>
+        <span class="empty-icon"><Icon name="search" /></span>
+        <h3>{l.emptyTitle}</h3><p>{l.emptyHelp}</p>
+        <button type="button" id="clear-filters" class="outline-button">{l.clear}</button>
+      </div>
+    </section>
+    <section id="about" class="about" aria-labelledby="about-title">
+      <div class="about-icon"><Icon name="civic" /></div>
+      <div><h2 id="about-title">{l.aboutTitle}</h2><p>{l.aboutBody}</p><p class="about-note">{l.aboutNote}</p></div>
+    </section>
+    <script id="search-index" type="application/json" is:inline set:html={embeddedJson(index)}></script>
+  </div>
+</Site>
+
+<script>
+  import { findCards, stateFrom, stateTo, type SearchCard } from '../../domain/search.ts';
+  import { isLocale, isTopic, type Locale } from '../../domain/taxonomy.ts';
+
+  function setup() {
+    const root = document.getElementById('glossary-app');
+    const locale = root?.dataset.locale;
+    const form = document.querySelector<HTMLFormElement>('#search-form');
+    const input = document.querySelector<HTMLInputElement>('#query');
+    const list = document.getElementById('term-cards');
+    const filters = document.getElementById('topic-filters');
+    const count = document.getElementById('result-count');
+    const empty = document.getElementById('no-results');
+    const title = document.getElementById('glossary-title');
+    const clear = document.getElementById('clear-filters');
+    const source = document.getElementById('search-index');
+    if (!root || !isLocale(locale) || !form || !input || !list || !filters || !count || !empty || !title ||
+        !clear || !source?.textContent) return;
+    const language: Locale = locale;
+    const results = list;
+    const resultCount = count;
+    const emptyState = empty;
+    const words = { one: root.dataset.one ?? '', other: root.dataset.other ?? '' };
+    const data: SearchCard[] = JSON.parse(source.textContent);
+    const nodes = new Map([...list.querySelectorAll<HTMLElement>('[data-card]')].map((card) => [card.dataset.card, card]));
+    const buttons = [...filters.querySelectorAll<HTMLButtonElement>('button[data-topic]')];
+    const switcher = document.querySelector<HTMLAnchorElement>('a[data-switch]');
+    let state = stateFrom(new URL(location.href));
+
+    function update() {
+      const matched = findCards(data, state, language);
+      const keys = new Set(matched.map(({ key }) => key));
+      for (const [key, node] of nodes) node.hidden = !key || !keys.has(key);
+      for (const card of matched) {
+        const node = nodes.get(card.key);
+        if (node) results.append(node);
+      }
+      for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.topic === state.topic));
+      resultCount.textContent = new Intl.NumberFormat(language).format(matched.length) + ' ' +
+        (matched.length === 1 ? words.one : words.other);
+      emptyState.hidden = matched.length > 0;
+      if (switcher) switcher.href = stateTo(new URL(switcher.href), state).href;
+    }
+
+    function save(historyMode: 'push' | 'replace') {
+      const url = stateTo(new URL(location.href), state);
+      if (historyMode === 'push') history.pushState(null, '', url);
+      else history.replaceState(null, '', url);
+      update();
+    }
+
+    input.value = state.query;
+    form.hidden = false;
+    filters.hidden = false;
+    update();
+    input.addEventListener('input', () => {
+      state.query = input.value;
+      save('replace');
+    });
+    form.addEventListener('submit', (event) => { event.preventDefault(); save('replace'); title.focus(); });
+    filters.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest<HTMLButtonElement>('button[data-topic]');
+      const topic = button?.dataset.topic;
+      if ((topic === 'all' || isTopic(topic)) && topic !== state.topic) {
+        state.topic = topic;
+        save('push');
+      }
+    });
+    clear.addEventListener('click', () => {
+      state = { query: '', topic: 'all' };
+      input.value = '';
+      save('replace');
+      input.focus();
+    });
+    window.addEventListener('popstate', () => {
+      state = stateFrom(new URL(location.href));
+      input.value = state.query;
+      update();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === '/' && !event.altKey && !event.ctrlKey && !event.metaKey &&
+          event.target instanceof Element && !event.target.closest('input, textarea, select, [contenteditable]')) {
+        event.preventDefault();
+        input.focus();
+      }
+    });
+  }
+  setup();
+</script>

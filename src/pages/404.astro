@@ -1,0 +1,22 @@
+---
+import Site from '../layouts/Site.astro';
+import { copy } from '../site/copy.ts';
+import { glossaryPath } from '../domain/taxonomy.ts';
+
+const base = import.meta.env.BASE_URL;
+const paths = { en: glossaryPath(base, 'en'), tr: glossaryPath(base, 'tr') };
+---
+<Site locale="tr" title="Sayfa bulunamadı · Plain Civic" description={copy.tr.notFoundHelp} routes={paths} noIndex>
+  <div class="shell not-found">
+    <section aria-labelledby="not-found-tr">
+      <h1 id="not-found-tr">{copy.tr.notFound}</h1>
+      <p>{copy.tr.notFoundHelp}</p>
+      <a class="outline-button" href={paths.tr}>{copy.tr.back}</a>
+    </section>
+    <section lang="en" aria-labelledby="not-found-en">
+      <h2 id="not-found-en">{copy.en.notFound}</h2>
+      <p>{copy.en.notFoundHelp}</p>
+      <a class="outline-button" href={paths.en}>{copy.en.back}</a>
+    </section>
+  </div>
+</Site>

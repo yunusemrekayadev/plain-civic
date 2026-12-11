@@ -1,0 +1,71 @@
+---
+import { render } from 'astro:content';
+import Site from '../../layouts/Site.astro';
+import Icon from '../../components/Icon.astro';
+import TopicLabel from '../../components/TopicLabel.astro';
+import { catalog } from '../../site/catalog.ts';
+import { copy, topicNames } from '../../site/copy.ts';
+import { references } from '../../site/sources.ts';
+import { glossaryPath, locales, otherLocale, type Locale } from '../../domain/taxonomy.ts';
+
+export async function getStaticPaths() {
+  const pairs = await catalog();
+  return [...pairs].flatMap(([key, pair]) => locales.map((locale) => ({
+    params: { locale, slug: pair[locale].data.slug }, props: { key, locale },
+  })));
+}
+interface Props { key: string; locale: Locale; }
+const { key, locale } = Astro.props;
+const pairs = await catalog();
+const pair = pairs.get(key)!;
+const entry = pair[locale];
+const term = entry.data;
+const other = otherLocale(locale);
+const counterpart = pair[other].data;
+const l = copy[locale];
+const base = import.meta.env.BASE_URL;
+const home = glossaryPath(base, locale);
+const routes = { en: glossaryPath(base, 'en', pair.en.data.slug), tr: glossaryPath(base, 'tr', pair.tr.data.slug) };
+const related = term.related.map((relatedKey) => pairs.get(relatedKey)![locale].data);
+const { Content } = await render(entry);
+---
+<Site locale={locale} title={term.title + ' · Plain Civic'} description={term.summary} routes={routes}>
+  <div class="shell detail">
+    <nav class="breadcrumbs" aria-label={l.breadcrumbs}>
+      <a href={home + '#glossary'}>{l.home}</a><span aria-hidden="true">/</span>
+      <a href={home + '?topic=' + term.topic + '#glossary'}>{topicNames[locale][term.topic]}</a>
+    </nav>
+    <article aria-labelledby="term-title">
+      <header class="term-header">
+        <TopicLabel locale={locale} topic={term.topic} />
+        <h1 id="term-title">{term.title}</h1>
+        <p>{term.summary}</p>
+      </header>
+      <div class="detail-grid">
+        <div class="detail-main">
+          <div class="prose"><Content /></div>
+          <section class="source-list" aria-labelledby="sources-title">
+            <h2 id="sources-title">{l.sources}</h2>
+            <ul>{term.sources.map((id) => {
+              const source = references[id];
+              return <li><a href={source.url} hreflang={source.lang}>{source[locale]} <Icon name="outbound" /></a></li>;
+            })}</ul>
+          </section>
+          <a class="outline-button backlink" href={home + '#glossary'}><Icon name="back" />{l.back}</a>
+        </div>
+        <aside class="detail-aside" aria-label={l.related}>
+          <div class="translation-card">
+            <p>{l.translation}</p>
+            <a href={routes[other]} hreflang={other} lang={other}>{counterpart.title}<Icon name="arrow" /></a>
+          </div>
+          <section class="related-card" aria-labelledby="related-title">
+            <h2 id="related-title">{l.related}</h2>
+            <ul>{related.map((item) => (
+              <li><a href={glossaryPath(base, locale, item.slug)}>{item.title}<Icon name="arrow" /></a></li>
+            ))}</ul>
+          </section>
+        </aside>
+      </div>
+    </article>
+  </div>
+</Site>
